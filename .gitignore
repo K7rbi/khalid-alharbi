@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# App data / generated artifacts
+*.db
+.env
+inbox/
+reports/
+sample_data/*.xlsx
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+.pytest_cache/

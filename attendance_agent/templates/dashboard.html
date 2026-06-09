@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attendance Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --accent:#38bdf8; --text:#e2e8f0; --muted:#94a3b8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, "Segoe UI", Tahoma, sans-serif;
+           background:var(--bg); color:var(--text); padding:24px; }
+    h1 { margin:0 0 4px; font-size:1.6rem; }
+    .sub { color:var(--muted); margin-bottom:24px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+            gap:16px; margin-bottom:24px; }
+    .card { background:var(--card); border-radius:14px; padding:18px 20px;
+            box-shadow:0 4px 14px rgba(0,0,0,.25); }
+    .kpi { font-size:2.1rem; font-weight:700; color:var(--accent); }
+    .kpi-label { color:var(--muted); font-size:.85rem; text-transform:uppercase;
+                 letter-spacing:.05em; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    @media (max-width:760px){ .row{ grid-template-columns:1fr; } }
+    table { width:100%; border-collapse:collapse; font-size:.9rem; }
+    th,td { text-align:left; padding:8px 10px; border-bottom:1px solid #33415580; }
+    th { color:var(--muted); font-weight:600; }
+    canvas { max-height:280px; }
+  </style>
+</head>
+<body>
+  <h1>Workforce Attendance Dashboard</h1>
+  <div class="sub">As of {{ stats.date }} &middot; {{ stats.total_employees }} active employees</div>
+
+  <div class="grid">
+    <div class="card"><div class="kpi-label">Attendance rate</div>
+      <div class="kpi">{{ stats.attendance_rate }}%</div></div>
+    <div class="card"><div class="kpi-label">Absent</div>
+      <div class="kpi">{{ stats.today.ABSENT }}</div></div>
+    <div class="card"><div class="kpi-label">Late</div>
+      <div class="kpi">{{ stats.today.LATE }}</div></div>
+    <div class="card"><div class="kpi-label">Missing check-in</div>
+      <div class="kpi">{{ stats.today.MISSING_CHECK_IN }}</div></div>
+    <div class="card"><div class="kpi-label">Missing check-out</div>
+      <div class="kpi">{{ stats.today.MISSING_CHECK_OUT }}</div></div>
+  </div>
+
+  <div class="row">
+    <div class="card"><h3>Today's status breakdown</h3><canvas id="breakdown"></canvas></div>
+    <div class="card"><h3>Absenteeism by project (this month)</h3><canvas id="projects"></canvas></div>
+  </div>
+
+  <div class="card" style="margin-top:16px;">
+    <h3>Top absentees this month</h3>
+    <table>
+      <thead><tr><th>Employee</th><th>ID</th><th>Absences</th></tr></thead>
+      <tbody>
+        {% for row in stats.top_absentees_month %}
+        <tr><td>{{ row.name }}</td><td>{{ row.employee_id }}</td><td>{{ row.absences }}</td></tr>
+        {% else %}
+        <tr><td colspan="3" style="color:var(--muted)">No absences recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <script id="stats-data" type="application/json">{{ stats | tojson }}</script>
+  <script>
+    const stats = JSON.parse(document.getElementById("stats-data").textContent);
+    const breakdown = stats.today;
+    new Chart(document.getElementById("breakdown"), {
+      type: "doughnut",
+      data: {
+        labels: Object.keys(breakdown),
+        datasets: [{ data: Object.values(breakdown),
+          backgroundColor: ["#22c55e","#ef4444","#f59e0b","#6366f1","#ec4899","#94a3b8"] }]
+      },
+      options: { plugins: { legend: { labels: { color: "#e2e8f0" } } } }
+    });
+    const projects = stats.project_absenteeism_month || [];
+    new Chart(document.getElementById("projects"), {
+      type: "bar",
+      data: {
+        labels: projects.map(p => p.project),
+        datasets: [{ label: "Absenteeism %", data: projects.map(p => p.rate),
+          backgroundColor: "#38bdf8" }]
+      },
+      options: {
+        plugins: { legend: { labels: { color: "#e2e8f0" } } },
+        scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8" } } }
+      }
+    });
+  </script>
+</body>
+</html>
